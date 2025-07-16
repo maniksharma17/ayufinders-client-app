@@ -2,85 +2,91 @@ import { Tabs } from 'expo-router';
 import React from 'react';
 import { ThemedText } from '@/components/ThemedText';
 import { TabBarIcon } from '@/components/navigation/TabBarIcon';
-import { Colors } from '@/constants/Colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
-import { useTheme } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
+import { SidebarProvider } from '@/components/SidebarContext';
+import Sidebar from '@/components/Sidebar';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-  const {dark} = useTheme()
-
   return (
-    <SafeAreaView style={{
-      flex: 1,
-      backgroundColor: dark? "#000":"#fff"
-    }}>
+      <SidebarProvider>
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: Colors[colorScheme ?? 'dark'].tint,
+          tabBarActiveTintColor: "#3f51b5",
           tabBarHideOnKeyboard: true,
-          headerShown: true,
-          headerShadowVisible: false,
-          headerStyle: {
-            backgroundColor: dark? 'black': 'white',
-          },
-          headerTintColor: dark? 'white': 'black',
+          headerShown: false,
           tabBarStyle: {
-            paddingTop: 10,
-            paddingBottom: 10,
-            height: 68, 
-            backgroundColor: dark? 'black': 'white',
-            elevation: 0,
-            shadowOpacity: 0,
-            borderTopWidth: 0
+            paddingBottom: 20,
+            paddingTop: 5,
+            height: 80, 
+            backgroundColor: "white",
+            shadowOpacity: 0.1,
           },
-          
-          animation: "none",
-          
+          tabBarIconStyle: {
+          },
         }}>
+        
+        {/* Home Tab */}
         <Tabs.Screen
           name="home"
           options={{
             title: 'Home',
-            tabBarLabel: ({color}: any) => {
-              return <ThemedText style={{color: color, fontSize: 10, fontWeight: 900}}>Home</ThemedText>
-            },
-            tabBarIcon: ({ color, focused }: any) => (
-              <TabBarIcon name={focused ? 'home-sharp' : 'home-outline'} color={color} />
+            tabBarLabel: () => (
+              <ThemedText style={{ color: "black", fontSize: 10, fontWeight: "900" }}>Home</ThemedText>
             ),
-          }}
-        />
-        <Tabs.Screen
-          name="quiz"
-          options={{
-            title: 'Quiz',
-            tabBarLabel: ({color}: any) => {
-              return <ThemedText style={{color: color, fontSize: 10, fontWeight: 900}}>Quiz</ThemedText>
-            },
-            tabBarIcon: ({ color, focused }: any) => (
-              <TabBarIcon name={focused ? 'bulb' : 'bulb-outline'} color={color} />
+            tabBarIcon: ({ focused }: any) => (
+              <TabBarIcon size={24} name={focused ? 'home-sharp' : 'home-outline'} color={"#3f51b5"} />
             ),
           }}
         />
 
+        {/* Downloads Tab */}
+        <Tabs.Screen
+          name="downloads"
+          options={{
+            title: 'Downloads',
+            tabBarLabel: () => (
+              <ThemedText style={{ color: "black", fontSize: 10, fontWeight: "900" }}>Downloads</ThemedText>
+            ),
+            tabBarIcon: ({ focused }: any) => (
+              <TabBarIcon size={24} name={focused ? 'download' : 'download-outline'} color={"#3f51b5"} />
+            ),
+          }}
+        />
+
+        {/* Subscribe Tab */}
+        <Tabs.Screen
+          name="subscribe"
+          options={{
+            title: 'Subscribe',
+            tabBarLabel: () => (
+              <ThemedText style={{ color: "black", fontSize: 10, fontWeight: "900" }}>Subscribe</ThemedText>
+            ),
+            tabBarIcon: ({ focused }: any) => (
+              <TabBarIcon size={24} name={focused ? 'notifications' : 'notifications-outline'} color={"#3f51b5"} />
+            ),
+          }}
+        />
+
+        {/* Account Tab */}
         <Tabs.Screen
           name="account"
           options={{
             title: 'Account',
-            tabBarLabel: ({color}: any) => {
-              return <ThemedText style={{color: color, fontSize: 10, fontWeight: 900}}>Account</ThemedText>
-            },
-            tabBarIcon: ({ color, focused }: any) => (
-              <TabBarIcon name={focused ? 'person-circle-sharp' : 'person-circle-outline'} color={color} />
+            tabBarLabel: () => (
+              <ThemedText style={{ color: "black", fontSize: 10, fontWeight: "900" }}>Account</ThemedText>
+            ),
+            tabBarIcon: ({ focused }: any) => (
+              <TabBarIcon size={24} name={focused ? 'person-circle-sharp' : 'person-circle-outline'} color={"#3f51b5"} />
             ),
           }}
         />
-        
+
       </Tabs>
-    </SafeAreaView>
+      
+      <Sidebar/>
+      </SidebarProvider>
   );
 }

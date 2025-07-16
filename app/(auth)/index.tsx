@@ -1,144 +1,242 @@
-import { StyleSheet } from 'react-native';
-import { ThemedButton } from '@/components/ThemedButton';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedInputBox } from '@/components/ThemedInputBox';
-import { ThemedView } from '@/components/ThemedView';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'expo-router'
-import axios from "axios"
-import { userAtom } from '@/store/atoms/user';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useRecoilState } from 'recoil';
+import {
+  StyleSheet,
+  Image,
+  View,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+} from "react-native";
+import { ThemedButton } from "@/components/ThemedButton";
+import { ThemedText } from "@/components/ThemedText";
+import { ThemedInputBox } from "@/components/ThemedInputBox";
+import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+import axios from "axios";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { User } from "@/types";
+import { useUserStore } from "@/store/user";
 
-export default function () {
-  const router = useRouter()
-  const [ email, setEmail ] = useState("")
-  const [ password, setPassword ] = useState("")
-  const [ message, setMessage ] = useState("")
-  const [ isLoading, setIsLoading ] = useState(false)
+export default function SignInScreen() {
+  const router = useRouter();
+  const { user, setUser } = useUserStore();
   const [isMounted, setIsMounted] = useState(false);
 
-  const [ user, setUser ] = useRecoilState(userAtom)
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const handleLogin = async () => {
-    setIsLoading(true)
-    console.log(`${process.env.EXPO_PUBLIC_BASE_URL}/user/signin`)
+    setIsLoading(true);
     try {
-      const response = await axios.post(`${process.env.EXPO_PUBLIC_BASE_URL}/user/signin`, {
-        email,
-        password
-      }, {
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
-      const data = response.data;     
-      
-      if (!data.user) {
-        setMessage(data.message);
-        return;
+      const res = await axios.post(
+        `${process.env.EXPO_PUBLIC_BASE_URL}/user/signin`,
+        { email, password },
+        { headers: { "Content-Type": "application/json" } }
+      );
 
-      } else {
-        setUser({
-         name: data.user.name,
-         email: data.user.email,
-         userId: data.user._id,
-         isLoggedIn: true
-        })
-        router.replace('/(tabs)/home');
+      const data = res.data;
+      if (!data.user) {
+        setMessage(data.message || "No user found.");
+        return;
       }
-    } catch (error) {
-      setMessage('Login failed. Please check your network connection and try again.');
-      console.error('Login error:', error);
+
+      const userData: User = {
+        name: data.user.name,
+        email: data.user.email,
+        _id: data.user._id,
+        isLoggedIn: true,
+        token: data.token,
+      };
+
+      setUser(userData);
+      await AsyncStorage.setItem("user", JSON.stringify(userData));
+      router.replace("/(tabs)/home");
+    } catch (error: any) {
+      if (axios.isAxiosError(error)) {
+        console.log("Axios error:", error.message);
+      } else {
+        console.log("Unexpected error:", error);
+      }
+      setMessage("Login failed. Please try again.");
     } finally {
-      setIsLoading(false) 
-      setEmail("")
-      setPassword("")
+      setIsLoading(false);
+      setEmail("");
+      setPassword("");
     }
   };
 
   useEffect(() => {
-    setIsMounted(true);
-    console.log(user)
-  }, []);
-
-  useEffect(() => {
-    if(isMounted && user.isLoggedIn) {
-      router.replace('/(tabs)/home')
+    if (isMounted && user?.isLoggedIn) {
+      console.log("User already logged in, navigating...");
+      router.replace("/(tabs)/home");
     }
-  }, [user.isLoggedIn, isMounted]);
+  }, [user, isMounted]);
 
   return (
-    <ThemedView style={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.keyboardAvoidingView}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}
+    >
+      <ScrollView
+        contentContainerStyle={styles.scrollContainer}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        <View style={styles.container}>
+          <View style={styles.logoContainer}>
+            <Image
+              source={require("@/assets/images/logo.png")}
+              style={{ width: 60, height: 60 }}
+            />
+          </View>
 
-      <ThemedView style={styles.headingContainer}>
-        <ThemedText style={styles.headingStyle}>Signin</ThemedText>
-      </ThemedView>
-    
-      <ThemedView>
-        <ThemedInputBox style={styles.inputStyle} label='Email' icon='mail-outline' setState={setEmail} value={email}></ThemedInputBox>
-        <ThemedInputBox style={styles.inputStyle} label='Password' icon='password' setState={setPassword} value={password}></ThemedInputBox>
-        
-        {(message!='')? 
-        <ThemedView style={styles.messageStyle}>
-          <MaterialIcons size={20} color={'red'} name='error'></MaterialIcons>
-          <ThemedText>
-            {message}
-          </ThemedText>
-        </ThemedView>
-        : <></>
-        }
+          <View>
+            <ThemedText style={styles.companyName}>AyuFinders</ThemedText>
+          </View>
 
-        <ThemedButton title='Login'
-        onPress={handleLogin}
-        isLoading={isLoading}
-        ></ThemedButton>
-        
-        
-        <ThemedText
-        onPress={()=>{
-          router.navigate('/signup')
-        }}
-        style={{
-          marginTop: 20,
-          margin: 'auto'
-        }}
-        >No account? <ThemedText type='link'>Signup</ThemedText></ThemedText>
-           
+          <ThemedText style={styles.heading}>Sign in</ThemedText>
 
-      </ThemedView>
-    </ThemedView>
+          <View style={styles.formContainer}>
+            <ThemedInputBox
+              label="Email"
+              icon="mail-outline"
+              setState={setEmail}
+              value={email}
+            />
+            <ThemedInputBox
+              label="Password"
+              icon="lock-outline"
+              setState={setPassword}
+              value={password}
+            />
+
+            {message !== "" && (
+              <View style={styles.messageContainer}>
+                <MaterialIcons size={20} color={"red"} name="error" />
+                <ThemedText style={styles.messageText}>{message}</ThemedText>
+              </View>
+            )}
+
+            <ThemedButton
+              style={styles.loginButton}
+              title="Login"
+              onPress={handleLogin}
+              isLoading={isLoading}
+            />
+
+            <ThemedText
+              onPress={() => router.navigate("/signup")}
+              style={styles.signupText}
+            >
+              No account?{" "}
+              <ThemedText type="link" style={styles.signupLink}>
+                Signup
+              </ThemedText>
+            </ThemedText>
+          </View>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    display: 'flex',
-    justifyContent: 'center',
-    flexDirection: 'column',
-    padding: 30,
-    gap: 1,
+  keyboardAvoidingView: {
     flex: 1,
+    backgroundColor: "#fff",
   },
-  headingContainer: {
-    display: "flex",
+  scrollContainer: {
+    flexGrow: 1,
+    justifyContent: "center",
+    minHeight: "100%",
   },
-  headingStyle: {
-    textAlign: "center",
-    fontSize: 30,
+  container: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: 30,
+    paddingVertical: 20,
+  },
+  logoContainer: {
+    alignItems: "center",
+    marginBottom: 30,
+    minHeight: 60,
+    justifyContent: "center",
+    backgroundColor: "#dedede",
+    padding: 20,
+    borderRadius: 999,
+    width: 100,
+    alignSelf: "center",
+  },
+  companyName: {
+    fontSize: 32,
     fontWeight: "900",
-    padding: 20
+    textAlign: "center",
+    color: "#222",
+    marginBottom: 10,
+    height: 50
+  },
+  logo: {
+    width: 90,
+    height: 90,
+    resizeMode: "contain",
   },
   inputStyle: {
-    padding: 10,
-    borderRadius: 8,
-    fontSize: 18
+    flex: 1,
+    fontSize: 16,
+    paddingLeft: 10,
+    color: "#222",
   },
-  messageStyle: {
-    display:'flex',
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 4
-  }
-
-})
+  heading: {
+    textAlign: "center",
+    fontSize: 24,
+    fontWeight: "900",
+    color: "gray",
+    height: 40
+  },
+  formContainer: {
+    width: "100%",
+    gap: 15,
+  },
+  messageContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#f8d7da",
+    padding: 10,
+    borderRadius: 5,
+    marginBottom: 10,
+  },
+  messageText: {
+    color: "red",
+    marginLeft: 5,
+  },
+  signupText: {
+    textAlign: "center",
+    marginTop: 20,
+    fontSize: 14,
+    color: "#000",
+  },
+  signupLink: {
+    fontWeight: "bold",
+    color: "#3f51b5",
+  },
+  loginButton: {
+    backgroundColor: "#3f51b5",
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  loginButtonText: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+});

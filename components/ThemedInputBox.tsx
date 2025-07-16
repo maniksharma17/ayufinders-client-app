@@ -1,26 +1,19 @@
-import React from 'react';
-import { useThemeColor } from '@/hooks/useThemeColor';
-import { TextInput, TextProps, StyleSheet } from 'react-native';
-import { useTheme } from '@react-navigation/native';
-import { ThemedView } from './ThemedView';
+import React, { useState } from 'react';
+import { TextInput, TextProps, StyleSheet, View, TouchableOpacity, Text } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ThemedText } from './ThemedText';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'; 
 
-export type ThemedInputBoxProps = TextProps & {
-  lightColor?: string;
-  darkColor?: string;
-  label?: string,
-  icon?: string,
-  placeholder?: string,
-  setState: (s: any)=>void,
-  value: string
+export type ThemedInputBoxProps = Omit<TextProps, 'tabIndex'> & {
+  label?: string;
+  icon?: string;
+  placeholder?: string;
+  setState: (s: string) => void;
+  value: string;
 };
 
 export const ThemedInputBox = React.memo(({
   style,
-  lightColor,
-  darkColor,
   label,
   icon,
   placeholder,
@@ -28,66 +21,86 @@ export const ThemedInputBox = React.memo(({
   setState,
   ...rest
 }: ThemedInputBoxProps) => {
-  const color = useThemeColor({ light: lightColor, dark: darkColor }, 'text');
-  const {dark} = useTheme()
+  const [showPassword, setShowPassword] = useState(false); // 👁 Password visibility state
 
   return (
-    <ThemedView style={styles.container}>
-      {label? 
-      <ThemedView style={styles.rowContainer}>
-        {label=='Password'? <MaterialIcons name="password" size={16} color={color} />: 
-        <Ionicons name={icon as any} size={16} color={color}></Ionicons>}
-        <ThemedText style={styles.label}>{label}</ThemedText>
-      </ThemedView>
-      : <></>
-      }
+    <View style={styles.container}>
+      {/* Label & Icon */}
+      {label && (
+        <View style={styles.rowContainer}>
+          {label === 'Password' ? (
+            <MaterialIcons name="password" size={16} color="#000" />
+          ) : (
+            <Ionicons name={icon as any} size={16} color="#000" />
+          )}
+          <ThemedText style={styles.label}>{label}</ThemedText>
+        </View>
+      )}
 
-      {label=='Password'? 
-        <TextInput 
-          secureTextEntry={true}
-          style={[{...styles.textInput,
-            backgroundColor: dark? "#575656": "#ededed",
-            color: dark? "#ffffff": "#000000"
-          }, style]}
-          placeholder={placeholder}
-          onChangeText={(text: string)=>{setState(text)}}
-          value={value}
-          ></TextInput> 
-        :
-        <TextInput 
-        style={[{...styles.textInput, 
-          backgroundColor: dark? "#575656": "#ededed",
-          color: dark? "#ffffff": "#000000"
-        }, style]}
+      {/* Input Field */}
+      <TextInput
+        secureTextEntry={label === 'Password' && !showPassword} // Toggle visibility
+        style={[styles.textInput, style]}
         placeholder={placeholder}
-        placeholderTextColor={dark ? "#bfbfbf" : "#adadad"}
-        onChangeText={(text: string)=>{setState(text)}}
+        placeholderTextColor="#adadad"
+        onChangeText={(text) => setState(text)}
         value={value}
-        ></TextInput>
-      }
-      
-    </ThemedView> 
+        {...rest}
+      />
+
+      {/* Show Password Toggle (Only for Password Field) */}
+      {label === 'Password' && (
+        <TouchableOpacity 
+          style={styles.showPasswordContainer} 
+          onPress={() => setShowPassword(!showPassword)}
+        >
+          <Ionicons 
+            name={showPassword ? "eye-off-outline" : "eye-outline"} 
+            size={18} 
+            color="#000" 
+          />
+          <Text style={styles.showPasswordText}>
+            {showPassword ? "Hide Password" : "Show Password"}
+          </Text>
+        </TouchableOpacity>
+      )}
+    </View> 
   );
-})
+});
 
 const styles = StyleSheet.create({
   textInput: {
-    padding: 6,
-    fontSize: 16,
+    padding: 10,
+    fontSize: 18,
     borderRadius: 10,
+    backgroundColor: "#ededed",
+    color: "#000",
+    height: 50
   },
   container: {
     flexDirection: 'column',
-    gap: 4,
-    marginBottom: 4,
-    width: 'auto'
+    gap: 2,
+    marginBottom: 0,
+    width: '100%',
   },
   rowContainer: {
     flexDirection: 'row',
-    gap: 4,
-    alignItems: "center"
+    gap: 6,
+    alignItems: "center",
   },
   label: {
-    fontSize: 14
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#000",
+  },
+  showPasswordContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 5,
+  },
+  showPasswordText: {
+    marginLeft: 6,
+    fontSize: 14,
+    color: "#000",
   }
 });

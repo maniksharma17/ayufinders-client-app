@@ -41,7 +41,8 @@ const styles = StyleSheet.create({
   rowContainer: {
     flexDirection: 'row',
     gap: 20,
-    alignItems: 'center'
+    alignItems: 'center',
+    backgroundColor: '#fff'
   },
   title: {
     fontSize: 15,
